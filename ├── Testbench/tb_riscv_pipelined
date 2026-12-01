@@ -1,0 +1,163 @@
+
+module testbench;
+
+    reg clk, reset;
+
+    wire [31:0] PC;
+    wire [31:0] WB_Data;
+    wire WB_RegWrite;
+    wire [4:0] WB_rd;
+    wire BranchTaken;
+
+    integer i;
+    integer pass, fail;
+    integer stall_count;
+
+    riscv_pipelined DUT (
+        .clk(clk),
+        .reset(reset),
+        .PC_out(PC),
+        .WB_Data_out(WB_Data),
+        .WB_RegWrite_out(WB_RegWrite),
+        .WB_rd_out(WB_rd),
+        .BranchTaken_out(BranchTaken)
+    );
+
+    always #5 clk = ~clk;
+
+    initial begin
+      $dumpfile("riscv_pipeline.vcd");
+$dumpvars(0, testbench);
+
+        clk = 0;
+        reset = 1;
+        pass = 0;
+        fail = 0;
+        stall_count = 0;
+
+        repeat(2) @(posedge clk);
+        #1;
+
+        // ADDI x1, x0, 10
+        DUT.IM.memory[0] = 32'h00A00093;
+
+        // ADDI x2, x0, 20
+        DUT.IM.memory[1] = 32'h01400113;
+
+        // ADD x3, x1, x2
+        DUT.IM.memory[2] = 32'h002081B3;
+
+        // SUB x4, x2, x1
+        DUT.IM.memory[3] = 32'h40110233;
+
+        // AND x5, x1, x2
+        DUT.IM.memory[4] = 32'h0020F2B3;
+
+        // OR x6, x1, x2
+        DUT.IM.memory[5] = 32'h0020E333;
+
+        // Fill remaining memory with NOP
+        for(i = 6; i < 64; i = i + 1)
+            DUT.IM.memory[i] = 32'h00000013;
+
+        reset = 0;
+
+        $display("--------------------------------");
+        $display("FINAL PIPELINE VERIFICATION");
+        $display("--------------------------------");
+
+        repeat(15) begin
+            @(posedge clk);
+            #1;
+
+            if(DUT.LoadUseStall)
+                stall_count = stall_count + 1;
+
+            $display(
+                "PC=%0d | WB_rd=%0d | WB_Data=%0d",
+                PC, WB_rd, WB_Data
+            );
+        end
+
+        $display("--------------------------------");
+        $display("FINAL REGISTER VALUES");
+
+        for(i = 1; i <= 6; i = i + 1)
+            $display("x%0d = %0d", i, DUT.ID.RF.registers[i]);
+
+        $display("--------------------------------");
+
+        if(DUT.ID.RF.registers[1] == 10) begin
+            $display("PASS: ADDI x1");
+            pass = pass + 1;
+        end
+        else begin
+            $display("FAIL: ADDI x1");
+            fail = fail + 1;
+        end
+
+        if(DUT.ID.RF.registers[2] == 20) begin
+            $display("PASS: ADDI x2");
+            pass = pass + 1;
+        end
+        else begin
+            $display("FAIL: ADDI x2");
+            fail = fail + 1;
+        end
+
+        if(DUT.ID.RF.registers[3] == 30) begin
+            $display("PASS: ADD x3");
+            pass = pass + 1;
+        end
+        else begin
+            $display("FAIL: ADD x3");
+            fail = fail + 1;
+        end
+
+        if(DUT.ID.RF.registers[4] == 10) begin
+            $display("PASS: SUB x4");
+            pass = pass + 1;
+        end
+        else begin
+            $display("FAIL: SUB x4");
+            fail = fail + 1;
+        end
+
+        if(DUT.ID.RF.registers[5] == 0) begin
+            $display("PASS: AND x5");
+            pass = pass + 1;
+        end
+        else begin
+            $display("FAIL: AND x5");
+            fail = fail + 1;
+        end
+
+        if(DUT.ID.RF.registers[6] == 30) begin
+            $display("PASS: OR x6");
+            pass = pass + 1;
+        end
+        else begin
+            $display("FAIL: OR x6");
+            fail = fail + 1;
+        end
+
+        if(stall_count == 0) begin
+            $display("PASS: No unnecessary stalls");
+            pass = pass + 1;
+        end
+        else begin
+            $display("FAIL: Unexpected stalls");
+            fail = fail + 1;
+        end
+
+        $display("--------------------------------");
+        $display("PASS = %0d", pass);
+        $display("FAIL = %0d", fail);
+        $display("--------------------------------");
+
+        $finish;
+
+    end
+
+endmodule
+
