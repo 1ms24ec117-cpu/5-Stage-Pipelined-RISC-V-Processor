@@ -1,0 +1,38 @@
+--------------------------------
+FINAL PIPELINE VERIFICATION
+--------------------------------
+PC=4 | WB_rd=0 | WB_Data=0
+PC=8 | WB_rd=0 | WB_Data=0
+PC=12 | WB_rd=0 | WB_Data=0
+PC=16 | WB_rd=1 | WB_Data=10
+PC=20 | WB_rd=2 | WB_Data=20
+PC=24 | WB_rd=3 | WB_Data=30
+PC=28 | WB_rd=4 | WB_Data=10
+PC=32 | WB_rd=5 | WB_Data=0
+PC=36 | WB_rd=6 | WB_Data=30
+PC=40 | WB_rd=0 | WB_Data=0
+PC=44 | WB_rd=0 | WB_Data=0
+PC=48 | WB_rd=0 | WB_Data=0
+PC=52 | WB_rd=0 | WB_Data=0
+PC=56 | WB_rd=0 | WB_Data=0
+PC=60 | WB_rd=0 | WB_Data=0
+--------------------------------
+FINAL REGISTER VALUES
+x1 = 10
+x2 = 20
+x3 = 30
+x4 = 10
+x5 = 0
+x6 = 30
+--------------------------------
+PASS: ADDI x1
+PASS: ADDI x2
+PASS: ADD x3
+PASS: SUB x4
+PASS: AND x5
+PASS: OR x6
+PASS: No unnecessary stalls
+--------------------------------
+PASS = 7
+FAIL = 0
+--------------------------------
